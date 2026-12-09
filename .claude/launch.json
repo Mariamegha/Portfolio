@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "megha-portfolio", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "megha-portfolio", "run", "dev"], "port": 3000 }
+  ]
+}
