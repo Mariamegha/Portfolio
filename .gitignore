@@ -5,3 +5,8 @@ out
 .env
 *.tsbuildinfo
 next-env.d.ts
+# Blender installation - do not upload
+megha-statue-assets/tools/blender-5.3.1-windows-x64/
+
+# Temporary Blender working files
+megha-statue-assets/work/
