@@ -123,7 +123,8 @@ y_h = lum(rgb)[..., None]
 natural = np.clip(y_h * 0.5, 0, 0.22) * np.array([1.0, 0.86, 0.84]) + 0.01
 w = (np.where(purple | golden, 0.8, 0.0))[..., None]
 w = np.asarray(Image.fromarray((w[..., 0] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32)[..., None] / 255
-res[..., :3] = rgb * (1 - w) + natural * w
+if "--no-hair-mute" not in sys.argv:
+    res[..., :3] = rgb * (1 - w) + natural * w
 
 Image.fromarray((np.clip(res, 0, 1) * 255).astype(np.uint8)).save(out)
 prev = Image.new("RGBA", cut.size, (128, 128, 128, 255))

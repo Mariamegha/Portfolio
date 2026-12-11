@@ -1,0 +1,40 @@
+{
+	"name": "three-ws-3d",
+	"owner": {
+		"name": "nirholas"
+	},
+	"description": "Agent Skills for text-to-3D in Claude Code, Codex and Cursor: generate textured GLB models, rigged animation-ready avatars, auto-rig an existing GLB, search a CC0 3D asset catalog, embed a live 3D avatar on any site, and explain machines as interactive 3D cutaways. Free; making a model needs a free three.ws account.",
+	"version": "1.1.0",
+	"plugins": [
+		{
+			"name": "three-ws-3d",
+			"description": "Agent Skills for text-to-3D in Claude Code, Codex and Cursor: generate textured GLB models, rigged animation-ready avatars, auto-rig an existing GLB, search a CC0 3D asset catalog, embed a live 3D avatar on any site, and explain machines as interactive 3D cutaways. Free; making a model needs a free three.ws account.",
+			"version": "1.1.0",
+			"author": {
+				"name": "nirholas"
+			},
+			"homepage": "https://three.ws/docs/agent-skills",
+			"license": "Apache-2.0",
+			"repository": "https://github.com/nirholas/three-ws-3d-skills",
+			"keywords": [
+				"3d",
+				"glb",
+				"text-to-3d",
+				"avatar",
+				"rigging",
+				"threejs",
+				"3d-assets",
+				"agent-skills"
+			],
+			"source": "./",
+			"displayName": "three.ws 3D Skills",
+			"category": "creative",
+			"tags": [
+				"3d",
+				"glb",
+				"text-to-3d",
+				"avatar"
+			]
+		}
+	]
+}

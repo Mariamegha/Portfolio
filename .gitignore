@@ -1,12 +1,26 @@
-node_modules
-.next
-out
-.env*.local
+
+# Next.js
+node_modules/
+.next/
+out/
 .env
+.env*.local
 *.tsbuildinfo
 next-env.d.ts
+
 # Blender installation - do not upload
-megha-statue-assets/tools/blender-5.3.1-windows-x64/
+/megha-statue-assets/tools/blender-5.3.1-windows-x64/
 
 # Temporary Blender working files
-megha-statue-assets/work/
+/megha-statue-assets/work/
+/megha-statue-assets/build/*.blend
+/megha-statue-assets/build/*.blend1
+/megha-statue-assets/build/*.blend~
+
+# Temporary statue assets
+/megha-statue-assets/input/scratch/
+/megha-statue-assets/build/megha-statue-previous.glb
+
+# Python cache
+__pycache__/
+*.pyc
