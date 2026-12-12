@@ -24,3 +24,7 @@ next-env.d.ts
 # Python cache
 __pycache__/
 *.pyc
+
+# History of the former nested megha-portfolio repo (kept locally, not uploaded)
+/.portfolio-git-backup/
+/megha-portfolio/assets/3d/*.blend1
