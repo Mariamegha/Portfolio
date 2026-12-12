@@ -158,8 +158,12 @@ for va in views_arg:
     face_zone = (Pt[:, 2] > 0.84 * H) & (Nt @ np.array([0.0, -1.0, 0.0]) > 0.3)
     # clasped hands sit in front of the hips: the hull fills the gap, so diagonals paint ghost hands
     face_zone |= (Pt[:, 2] > 0.34 * H) & (Pt[:, 2] < 0.56 * H) & (Nt @ np.array([0.0, -1.0, 0.0]) > 0.45)
-    if float(phi) % 360 != 0:
-        w = np.where(face_zone, 0.0, w)
+    # neck, shirt and legs: the front view owns everything it can see well; diagonals only wrap round
+    if float(phi) % 360 == 0:
+        front_owned = face_zone | ((w > 0) & (facing > 0.55))
+    else:
+        assert "front_owned" in globals(), "pass the front view (:0) first"
+        w = np.where(front_owned, 0.0, w)
     # bilinear colour sample
     x = np.clip(col, 0, wid - 1.001)
     y = np.clip(row, 0, hgt - 1.001)

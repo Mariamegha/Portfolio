@@ -117,7 +117,7 @@ export default function MeghaStatue({ url, height, rotationY = 0, rim }: Props) 
   return (
     <group ref={root} rotation-y={rotationY}>
       <primitive object={model} />
-      <pointLight ref={pointerLight} position={[0, height * 0.62, height * 0.45]} intensity={height * 1.1} distance={height * 1.6} decay={2} color="#ffe6d2" />
+      <pointLight ref={pointerLight} position={[0, height * 0.62, height * 0.75]} intensity={height * 0.9} distance={height * 1.8} decay={2} color="#ffe6d2" />
     </group>
   );
 }

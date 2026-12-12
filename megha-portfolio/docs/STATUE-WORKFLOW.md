@@ -2,7 +2,7 @@
 
 ## Current statue: how it was made
 
-`public/models/megha-statue.glb` (653 KB, 80k faces, 2K texture) is live. It's loaded by
+`public/models/megha-statue.glb` (897 KB, 80k faces, 2K colour + normal maps) is live. It's loaded by
 `src/components/scene/MeghaStatue.tsx`, and the Blender source is `assets/3d/megha-statue.blend`.
 The pipeline scripts are in `assets/3d/pipeline/`, and `assets/3d/review-turnaround.jpg` shows
 front, three-quarter, side and back views.
@@ -17,14 +17,14 @@ itself was not downloaded).
 | Shape | `carve.py`: silhouette carving (visual hull) | Every view normalised by figure height and centred on the legs; voxels kept only if inside all 8 silhouettes; marching cubes + Taubin smoothing |
 | Unwrap | Blender 5.3 `uv_prep.py` | Decimated to 80k faces; head and body unwrapped separately, head given 4× the texture density |
 | Real face | `face_transfer.py` | Face from the front selfie (`selfie-9.jpg`) on the 2K front view, aligned on eyes and mouth; lips warmed and irises set to dark brown afterwards |
-| Texture | `paint_tex.py` | Every texel painted from the view that faces it most squarely (sharp weighting, depth test, silhouette edges trimmed, each view re-aligned to the mesh silhouette). Face and clasped hands come only from the front view, so the diagonals add no ghost copies |
+| Texture | `paint_tex.py` | Every texel painted from the view that faces it most squarely (sharp weighting, depth test, silhouette edges trimmed, each view re-aligned to the mesh silhouette). Painted from 6 views: the left and right screenshots were taken with lighting on, so they shape the mesh but are not used for colour. The front view owns everything it sees well, so the diagonals add no ghost copies. Surfaces no view sees squarely are filled from their nearest 3D neighbours. Also writes a normal map (fabric folds) from the photo shading |
 | Assemble | Blender `assemble.py` | Mesh + albedo → textured `.blend` |
 | Rig | `rig_export.py` | 6-bone spine chain, smooth weights, 8 s looping `Idle` |
-| Optimise | gltf-transform meshopt + WebP | 3.1 MB → 653 KB |
+| Optimise | gltf-transform meshopt + WebP | 3.5 MB → 897 KB |
 
 **Known limits.** Silhouette carving can't recover concave detail: nose and lip depth, the gap
 between the clasped hands and the hips. The face reads best from the front; side views of the
-face and the hands are softer. A few dark streaks remain along the outer leg edges.
+face and the hands are softer.
 
 The back of the hair and body is approximate, because no camera saw it. Hair forms a hood-like
 dome over the crown, which is a generator artefact.

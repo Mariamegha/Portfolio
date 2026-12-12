@@ -30,7 +30,8 @@ def opt(name, default):
 
 TEX = opt("--tex", 2048)
 SHARP = opt("--sharp", 24.0)
-TRIM = opt("--trim", 6)
+TRIM = opt("--trim", 9)
+MIN_FACING = opt("--min-facing", 0.4)
 H = 2.0
 
 scene = trimesh.load(src, process=False)  # keep UV seam splits
@@ -44,12 +45,20 @@ tm = trimesh.Trimesh(V, F, process=False)
 VN = tm.vertex_normals
 
 # ── rasterise texel positions and normals ──
+import os
+cache = f"{src}.{TEX}.raster.npz"
 pos = np.zeros((TEX, TEX, 3), np.float32)
 nrm = np.zeros((TEX, TEX, 3), np.float32)
 cov = np.zeros((TEX, TEX), bool)
-P = UV[F] * (TEX - 1)  # (nf, 3, 2) pixel coords, v up
+P = UV[F] * (TEX - 1)
+if os.path.exists(cache) and os.path.getmtime(cache) > os.path.getmtime(src):
+    z = np.load(cache)
+    pos, nrm, cov = z["pos"], z["nrm"], z["cov"]
+    F_iter = []
+else:
+    F_iter = range(len(F))  # (nf, 3, 2) pixel coords, v up
 P[..., 1] = (TEX - 1) - P[..., 1]
-for fi in range(len(F)):
+for fi in F_iter:
     t = P[fi]
     x0, y0 = np.floor(t.min(0)).astype(int)
     x1, y1 = np.ceil(t.max(0)).astype(int)
@@ -73,6 +82,8 @@ for fi in range(len(F)):
     nrm[py, px] = L @ VN[f]
     cov[py, px] = True
 nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True) + 1e-9
+if F_iter:
+    np.savez_compressed(cache, pos=pos, nrm=nrm, cov=cov)
 print("texels covered", int(cov.sum()), f"({cov.mean() * 100:.1f}%)")
 
 Pt = pos[cov]
@@ -142,13 +153,17 @@ for va in views_arg:
     zb = ndimage.maximum_filter(zb, size=3)
     visible = d >= zb[ri, ci] - 0.02
     facing = np.clip(Nt @ cpos, 0, 1)
-    w = facing**SHARP * visible * paint[ri, ci]
+    w = facing**SHARP * visible * paint[ri, ci] * (facing >= MIN_FACING)
     # the face comes from the straight-on front view only: no ghost faces from the diagonals
     face_zone = (Pt[:, 2] > 0.84 * H) & (Nt @ np.array([0.0, -1.0, 0.0]) > 0.3)
     # clasped hands sit in front of the hips: the hull fills the gap, so diagonals paint ghost hands
     face_zone |= (Pt[:, 2] > 0.34 * H) & (Pt[:, 2] < 0.56 * H) & (Nt @ np.array([0.0, -1.0, 0.0]) > 0.45)
-    if float(phi) % 360 != 0:
-        w = np.where(face_zone, 0.0, w)
+    # neck, shirt and legs: the front view owns everything it can see well; diagonals only wrap round
+    if float(phi) % 360 == 0:
+        front_owned = face_zone | ((w > 0) & (facing > 0.55))
+    else:
+        assert "front_owned" in globals(), "pass the front view (:0) first"
+        w = np.where(front_owned, 0.0, w)
     # bilinear colour sample
     x = np.clip(col, 0, wid - 1.001)
     y = np.clip(row, 0, hgt - 1.001)
@@ -165,6 +180,13 @@ for va in views_arg:
 col = acc / np.maximum(wsum, 1e-9)[:, None]
 miss = wsum < 1e-6
 print("unpainted texels", int(miss.sum()))
+if miss.any():
+    from scipy.spatial import cKDTree
+    kd = cKDTree(Pt[~miss])
+    dist, nn = kd.query(Pt[miss], k=12)
+    wk = 1.0 / (dist + 1e-3)
+    col[miss] = (col[~miss][nn] * wk[..., None]).sum(1) / wk.sum(1, keepdims=True)
+    miss[:] = False
 img = np.zeros((TEX, TEX, 3), np.float32)
 painted = np.zeros((TEX, TEX), bool)
 idx = np.argwhere(cov)
@@ -175,3 +197,33 @@ _, (iy, ix) = ndimage.distance_transform_edt(~painted, return_indices=True)
 img = img[iy, ix]
 Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(out)
 print("saved", out)
+
+# ── clean dark smudges on the light trousers (shadows/edges baked into the photos) ──
+import cv2
+med = cv2.medianBlur((np.clip(img, 0, 1) * 255).astype(np.uint8), 31).astype(np.float32) / 255
+lum_i = img.mean(-1)
+lum_m = med.mean(-1)
+lav = (lum_m > 0.55) & (med[..., 2] > med[..., 1] + 0.03) & (med[..., 0] > med[..., 1])
+bad = lav & (lum_i < lum_m * 0.86)
+bad = cv2.dilate(bad.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+soft = cv2.GaussianBlur(bad.astype(np.float32), (0, 0), 2)[..., None]
+img = img * (1 - soft) + med * soft
+print("cleaned smudge texels", int(bad.sum()))
+Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(out)
+
+# ── detail normal map: folds and weave from the photos' own shading ──
+import cv2
+lum = img @ np.array([0.299, 0.587, 0.114], np.float32)
+hp = lum - cv2.GaussianBlur(lum, (0, 0), 6)
+hp = cv2.GaussianBlur(hp, (0, 0), 0.8)
+strength = np.full((TEX, TEX), 5.0, np.float32)
+strength[cov & (pos[..., 2] > 0.84 * H)] = 1.2  # keep the face smooth
+strength = cv2.GaussianBlur(strength, (0, 0), 4)
+h = hp * strength
+dx = cv2.Sobel(h, cv2.CV_32F, 1, 0, ksize=3)
+dy = cv2.Sobel(h, cv2.CV_32F, 0, 1, ksize=3)
+nm = np.stack([-dx, dy, np.ones_like(dx)], -1)
+nm /= np.linalg.norm(nm, axis=-1, keepdims=True)
+nout = out.replace(".png", "_normal.png")
+Image.fromarray(((nm * 0.5 + 0.5) * 255).astype(np.uint8)).save(nout)
+print("saved", nout)

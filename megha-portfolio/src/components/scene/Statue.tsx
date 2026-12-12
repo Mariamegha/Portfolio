@@ -181,7 +181,7 @@ export default function Statue() {
     if (key.current) {
       key.current.color.lerp(tmp, 1 - Math.exp(-dt * 3));
       // The textured likeness needs a more neutral key than the stylised stand-in.
-      key.current.intensity = (statue.model ? 70 : 160) + Math.sin(t * 0.8) * 8;
+      key.current.intensity = (statue.model ? 40 : 160) + Math.sin(t * 0.8) * 8;
     }
     if (rim.current) {
       rim.current.color.copy(tmp).lerp(cBlue, 0.5);
@@ -210,9 +210,9 @@ export default function Statue() {
       {/* Cinematic lighting rig dedicated to the statue */}
       <primitive object={target} position={[0, 4.2, 0]} />
       <spotLight ref={key} position={[3.5, 11, 6]} angle={0.42} penumbra={0.8} intensity={160} distance={30} decay={1.6} color="#9d5cff" target={target} />
-      <spotLight position={[-4, 7, 7]} angle={0.5} penumbra={0.9} intensity={statue.model ? 150 : 90} distance={22} decay={1.6} color="#fff0e4" target={target} />
+      <spotLight position={[-4, 7, 7]} angle={0.5} penumbra={0.9} intensity={statue.model ? 80 : 90} distance={22} decay={1.6} color="#fff0e4" target={target} />
       <pointLight ref={rim} position={[0, 6, -4]} intensity={40} distance={14} decay={1.8} color="#4cc9f0" />
-      <pointLight position={[0, 2.5, 3.5]} intensity={8} distance={8} color="#fff4ea" />
+      <pointLight position={[0, 2.5, 3.5]} intensity={statue.model ? 3 : 8} distance={8} color="#fff4ea" />
 
       <Halo count={quality === "high" ? (lite ? 300 : 520) : 200} />
       <IconOrbit height={PEDESTAL_H + 3.4} />

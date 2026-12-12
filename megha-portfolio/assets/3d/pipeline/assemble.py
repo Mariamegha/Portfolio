@@ -35,7 +35,18 @@ bsdf = nt.nodes["Principled BSDF"]
 tex = nt.nodes.new("ShaderNodeTexImage")
 tex.image = img
 nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-bsdf.inputs["Roughness"].default_value = 0.55
+bsdf.inputs["Roughness"].default_value = 0.8
+normal_png = albedo.replace(".png", "_normal.png")
+import os
+if os.path.exists(normal_png):
+    nimg = bpy.data.images.load(normal_png)
+    nimg.colorspace_settings.name = "Non-Color"
+    ntex = nt.nodes.new("ShaderNodeTexImage")
+    ntex.image = nimg
+    nmap = nt.nodes.new("ShaderNodeNormalMap")
+    nmap.inputs["Strength"].default_value = 1.0
+    nt.links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+    nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
 obj.data.materials.clear()
 obj.data.materials.append(mat)
 
