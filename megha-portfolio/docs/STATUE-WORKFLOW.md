@@ -19,6 +19,7 @@ itself was not downloaded).
 | Real face | `face_transfer.py` | Face from the front selfie (`selfie-9.jpg`) on the 2K front view, aligned on eyes and mouth; lips warmed and irises set to dark brown afterwards |
 | Texture | `paint_tex.py` | Every texel painted from the view that faces it most squarely (sharp weighting, depth test, silhouette edges trimmed, each view re-aligned to the mesh silhouette). Painted from 6 views: the left and right screenshots were taken with lighting on, so they shape the mesh but are not used for colour. The front view owns everything it sees well, so the diagonals add no ghost copies. Surfaces no view sees squarely are filled from their nearest 3D neighbours. Also writes a normal map (fabric folds) from the photo shading |
 | Assemble | Blender `assemble.py` | Mesh + albedo → textured `.blend` |
+| Body proportions | Blender `reshape_body.py` (after `assemble.py`, before the rig) | Width at each height matched to the full-length photo `amazon-front.jpg`; depth is estimated, as there is no side photo. Edit `PROFILE` to adjust |
 | Rig | `rig_export.py` | 6-bone spine chain, smooth weights, 8 s looping `Idle` |
 | Optimise | gltf-transform meshopt + WebP | 3.5 MB → 897 KB |
 
