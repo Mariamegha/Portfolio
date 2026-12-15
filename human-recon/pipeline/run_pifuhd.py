@@ -34,9 +34,15 @@ def log(*m):
     print(f"[{time.time() - t0:6.0f}s]", *m, flush=True)
 
 
-# Only plain tensors and the option namespace are allowed out of the pickle.
+# The official file is an old-style pickle: allow only tensors and the option namespace, and keep
+# a slim weights-only copy that can be memory-mapped on small machines.
+slim = Path(a.ckpt).with_suffix(".slim.pt")
 with torch.serialization.safe_globals([argparse.Namespace]):
-    state = torch.load(a.ckpt, map_location="cpu", weights_only=True, mmap=True)
+    if not slim.exists():
+        full = torch.load(a.ckpt, map_location="cpu", weights_only=True)
+        torch.save({k: full[k] for k in ("opt", "opt_netG", "model_state_dict")}, slim)
+        del full
+    state = torch.load(slim, map_location="cpu", weights_only=True, mmap=True)
 netG = HGPIFuNetwNML(state["opt_netG"], "orthogonal")
 net = HGPIFuMRNet(state["opt"], netG, "orthogonal")
 net.load_state_dict(state["model_state_dict"], assign=True)
