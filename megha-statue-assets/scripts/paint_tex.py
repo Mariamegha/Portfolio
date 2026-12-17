@@ -95,6 +95,20 @@ def cam(phi):
     return np.array([np.sin(p), -np.cos(p), 0.0]), np.array([np.cos(p), np.sin(p), 0.0])
 
 
+# --base tex.png: keep an existing texture (same UV layout) on the front, paint only what it lacks
+BASE = sys.argv[sys.argv.index("--base") + 1] if "--base" in sys.argv else None
+if BASE:
+    _b = np.asarray(Image.open(BASE).convert("RGB").resize((TEX, TEX))).astype(np.float32) / 255
+    base_c = _b[cov]
+    nf = Nt @ np.array([0.0, -1.0, 0.0])
+    bw = np.clip((nf + 0.2) / 0.3, 0, 1)
+    bw = bw * bw * (3 - 2 * bw)
+    zmin = opt("--base-zmin", 0.0) * H  # keep the base only above this height (e.g. the face)
+    if zmin > 0:
+        bz = np.clip((Pt[:, 2] - (zmin - 0.04 * H)) / (0.04 * H), 0, 1)
+        bw = bw * bz * bz * (3 - 2 * bz)
+    front_owned = bw >= 0.999
+    print("base keeps", int(front_owned.sum()), "texels fully")
 acc = np.zeros((len(Pt), 3))
 wsum = np.zeros(len(Pt))
 best = np.zeros(len(Pt))
@@ -124,7 +138,7 @@ for va in views_arg:
         band = (zrow >= zlo) & (zrow <= zhi)
         tgt = a & band[:, None]
         for sc in (0.97, 0.985, 1.0, 1.015, 1.03):
-            for dx in range(-30, 31, 2):
+            for dx in range(-60, 61, 2):
                 cc = np.round(cx + dx + pu / (s * sc)).astype(int)
                 rr = np.round(bot - pz / s).astype(int)
                 ok = (cc >= 0) & (cc < wid) & (rr >= 0) & (rr < hgt)
@@ -153,6 +167,13 @@ for va in views_arg:
     zb = ndimage.maximum_filter(zb, size=3)
     visible = d >= zb[ri, ci] - 0.02
     facing = np.clip(Nt @ cpos, 0, 1)
+    if BASE and "--splat" in sys.argv and float(phi) % 360 == 0:
+        sp = np.zeros((hgt, wid, 3), np.float32)
+        vis = visible & (facing > 0.05)
+        sp[ri[vis], ci[vis]] = base_c[vis]
+        Image.fromarray((np.clip(sp, 0, 1) * 255).astype(np.uint8)).save(sys.argv[sys.argv.index("--splat") + 1])
+        print("splat saved")
+        sys.exit(0)
     w = facing**SHARP * visible * paint[ri, ci] * (facing >= MIN_FACING)
     # the face comes from the straight-on front view only: no ghost faces from the diagonals
     face_zone = (Pt[:, 2] > 0.84 * H) & (Nt @ np.array([0.0, -1.0, 0.0]) > 0.3)
@@ -179,6 +200,22 @@ for va in views_arg:
 
 col = acc / np.maximum(wsum, 1e-9)[:, None]
 miss = wsum < 1e-6
+if BASE:
+    # match the painted views' colours to the base texture across the overlap band, dark and light separately
+    band = (bw > 0.05) & (bw < 0.95) & ~miss
+    lum_c = col.mean(1)
+    gains = []
+    if opt("--base-zmin", 0.0) > 0:
+        band = band & False  # face-only base: leave the views' colours as they are
+    for sel in (band & (lum_c < 0.3), band & (lum_c >= 0.3)):
+        g = np.median(base_c[sel], 0) / np.maximum(np.median(col[sel], 0), 1e-3) if sel.sum() > 200 else np.ones(3)
+        gains.append(np.clip(g, 0.6, 1.6))
+    print("colour gains dark", gains[0].round(2), "light", gains[1].round(2))
+    t = np.clip((lum_c - 0.2) / 0.2, 0, 1)[:, None]
+    col = col * (gains[0] * (1 - t) + gains[1] * t)
+    col = np.where(miss[:, None], base_c, col)
+    col = base_c * bw[:, None] + col * (1 - bw[:, None])
+    miss = miss & (bw <= 0)
 print("unpainted texels", int(miss.sum()))
 if miss.any():
     from scipy.spatial import cKDTree

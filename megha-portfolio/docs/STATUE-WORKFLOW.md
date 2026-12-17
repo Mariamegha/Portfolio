@@ -2,6 +2,23 @@
 
 ## Current statue: how it was made
 
+**Update, 17 Dec 2026: body + head graft.** The carved body (below) was a stiff column with the
+arms fused on, so the live statue now combines two earlier builds with `graft.py`:
+
+- **Body (neck down):** the earlier Hunyuan3D-2 mesh (`build/megha-statue-reshaped.blend`), which
+  has the real structure: separate legs and arms, defined hands, natural shoulders and hips. It is
+  repainted with `paint_tex.py` from 6 Meshy views (front with the real face, 4 diagonals, back)
+  instead of its old flat region colours.
+- **Head:** the carved head with the chosen real face (selfie-9), texture `v9_albedo`.
+- **Join:** a straight cut at 0.82 of the height, with a small overlap; the head is moved onto the
+  body's neck ring. Each part keeps its own texture (two materials). Normal maps are 1K, colour 2K.
+- GLB 1.13 MB. Previous live model kept as `build/megha-statue-v10-live-backup.glb`.
+
+Known limits: the shoulder tops are slightly flat where the old head was cut away; the face is
+softer from the side.
+
+### Earlier: carved statue
+
 `public/models/megha-statue.glb` (897 KB, 80k faces, 2K colour + normal maps) is live. It's loaded by
 `src/components/scene/MeghaStatue.tsx`, and the Blender source is `assets/3d/megha-statue.blend`.
 The pipeline scripts are in `assets/3d/pipeline/`, and `assets/3d/review-turnaround.jpg` shows
